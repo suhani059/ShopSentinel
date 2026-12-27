@@ -106,6 +106,7 @@ class FlaskSecurityAndStateTests(unittest.TestCase):
         mandate_id = self._approve_mandate(max_amount=5000, allowed_category="shoes")
         with patch.object(shop_app, "DEMO_MODE", True), \
              patch.object(shop_app, "log_intent"), \
+             patch.object(shop_app, "log_mandate"), \
              patch.object(shop_app, "log_security"), \
              patch.object(shop_app, "log_recommendation"), \
              patch.object(shop_app, "log_confirmation"), \
@@ -132,10 +133,11 @@ class FlaskSecurityAndStateTests(unittest.TestCase):
             self.assertEqual(first.status_code, 200)
             mock_order.assert_called_once_with(data={"amount": 249900, "currency": "INR"})
 
-            # Second confirm with the same server_token is rejected (409 Conflict)
+            # Second confirm with the same server_token and a FRESH mandate is still rejected (409 Conflict)
+            fresh_mandate = self._approve_mandate(max_amount=5000, allowed_category="shoes")
             second = self.client.post(
                 "/confirm-purchase",
-                json={"server_token": safe_product["server_token"], "mandate_id": mandate_id},
+                json={"server_token": safe_product["server_token"], "mandate_id": fresh_mandate},
             )
             self.assertEqual(second.status_code, 409)
             self.assertEqual(mock_order.call_count, 1)
@@ -317,11 +319,13 @@ class FlaskSecurityAndStateTests(unittest.TestCase):
             "c = shop_app.app.test_client()\n"
             f"data = {payload!r}\n"
             "with patch.object(shop_app, 'log_security'), "
+            "patch.object(shop_app, 'log_mandate'), "
             "patch.object(shop_app, 'log_confirmation'), "
             "patch.object(shop_app, 'log_payment'), "
             "patch.object(shop_app.client.order, 'create', return_value={'id': 'order_mp_1'}):\n"
             "    r1 = c.post('/confirm-purchase', json={'server_token': data['token'], 'mandate_id': data['mandate_id']})\n"
-            "    r2 = c.post('/confirm-purchase', json={'server_token': data['token'], 'mandate_id': data['mandate_id']})\n"
+            "    m2 = c.post('/mandate', json={'max_amount': 5000, 'allowed_category': 'electronics', 'duration_minutes': 15}).get_json()['mandate']['mandate_id']\n"
+            "    r2 = c.post('/confirm-purchase', json={'server_token': data['token'], 'mandate_id': m2})\n"
             "print(json.dumps({'first': r1.status_code, 'second': r2.status_code}))\n"
         )
         out_b = subprocess.check_output(
@@ -333,6 +337,68 @@ class FlaskSecurityAndStateTests(unittest.TestCase):
         result = json.loads(out_b.strip().splitlines()[-1])
         self.assertEqual(result["first"], 200)
         self.assertEqual(result["second"], 409)
+
+    def test_mandate_rejects_nan_and_inf(self):
+        for bad_val in ("nan", "inf", "-inf"):
+            resp = self.client.post(
+                "/mandate",
+                json={"max_amount": bad_val, "allowed_category": "shoes", "duration_minutes": 15},
+            )
+            self.assertEqual(resp.status_code, 400)
+
+        resp_dur = self.client.post(
+            "/mandate",
+            json={"max_amount": 1000, "allowed_category": "shoes", "duration_minutes": "inf"},
+        )
+        self.assertEqual(resp_dur.status_code, 400)
+
+    def test_mandate_blocks_unknown_category_and_is_single_use(self):
+        mandate_id = self._approve_mandate(max_amount=5000, allowed_category="shoes")
+
+        # Unknown/empty category must be refused under a specific mandate
+        tok_unknown = "unknown_cat_" + str(time.time())
+        state_store.save_search_token(
+            token=tok_unknown,
+            product={"name": "Mystery Item", "offer_price": 1000},
+            max_price=5000,
+            security_flag=False,
+        )
+        with patch.object(shop_app, "log_security"), patch.object(shop_app, "log_confirmation"):
+            unknown_resp = self.client.post(
+                "/confirm-purchase",
+                json={"server_token": tok_unknown, "mandate_id": mandate_id},
+            )
+            self.assertEqual(unknown_resp.status_code, 403)
+
+        # Single-use mandate: first valid order consumes it, second token with same mandate is refused
+        tok_1 = "single_m_1_" + str(time.time())
+        tok_2 = "single_m_2_" + str(time.time())
+        for tok in (tok_1, tok_2):
+            state_store.save_search_token(
+                token=tok,
+                product={"name": "Everyday Shoes", "category": "shoes", "offer_price": 2499},
+                max_price=5000,
+                security_flag=False,
+            )
+
+        with patch.object(shop_app, "log_security"), \
+             patch.object(shop_app, "log_confirmation"), \
+             patch.object(shop_app, "log_mandate"), \
+             patch.object(shop_app, "log_payment"), \
+             patch.object(shop_app.client.order, "create", return_value={"id": "order_single_m_1"}) as mock_order:
+            first = self.client.post(
+                "/confirm-purchase",
+                json={"server_token": tok_1, "mandate_id": mandate_id},
+            )
+            self.assertEqual(first.status_code, 200)
+            self.assertEqual(mock_order.call_count, 1)
+
+            second = self.client.post(
+                "/confirm-purchase",
+                json={"server_token": tok_2, "mandate_id": mandate_id},
+            )
+            self.assertEqual(second.status_code, 403)
+            self.assertEqual(mock_order.call_count, 1)
 
     def test_html_uses_safe_dom_and_has_try_to_hack_me_tab(self):
         resp = self.client.get("/")

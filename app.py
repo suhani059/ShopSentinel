@@ -29,6 +29,7 @@
 
 
 import copy
+import math
 import os
 import secrets
 import time
@@ -1212,12 +1213,312 @@ HTML = """
             .header h1 {
 
                 font-size:
-                    32px;
+                    30px;
+
+            }
+
+            .app-body {
+
+                padding: 22px 16px 36px;
 
             }
 
         }
 
+
+        /* ==================================================
+           MIDNIGHT NAVY + CORAL + LAVENDER-WHITE THEME
+           ================================================== */
+
+        body {
+            background: linear-gradient(145deg, #d8dcf0 0%, #e6e9f5 55%, #d6daf0 100%);
+            min-height: 100vh;
+            color: #181e38;
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            padding: 28px 16px 48px;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0;
+            background: #f6f7fc;
+            border-radius: 32px;
+            overflow: hidden;
+            box-shadow: 0 28px 70px rgba(24, 30, 56, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+        }
+
+        .hero-shell {
+            background: #181e38;
+            color: #ffffff;
+            padding: 34px 32px 26px;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .header h1 {
+            font-size: 34px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+
+        .header p {
+            color: #9ea6c8;
+            font-size: 15px;
+            margin-top: 8px;
+            margin-bottom: 0;
+        }
+
+        .nav-tabs {
+            display: inline-flex;
+            justify-content: center;
+            gap: 6px;
+            background: #11162b;
+            padding: 6px;
+            border-radius: 16px;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .nav-tabs-wrap {
+            display: flex;
+            justify-content: center;
+        }
+
+        .tab-button {
+            padding: 10px 22px;
+            border-radius: 12px;
+            border: none;
+            background: transparent;
+            color: #9aa2c5;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-button:hover {
+            color: #ffffff;
+        }
+
+        .tab-button.active {
+            background: #272f54;
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+        }
+
+        .hero-curve {
+            display: block;
+            width: 100%;
+            height: 36px;
+            background: #f6f7fc;
+            margin-bottom: -2px;
+        }
+
+        .app-body {
+            padding: 20px 30px 42px;
+            background: #f6f7fc;
+        }
+
+        .mandate-card,
+        .hack-card,
+        .search-box,
+        .intent-box,
+        .product-card,
+        .confirmation {
+            background: #ffffff;
+            border-radius: 22px;
+            border: 1px solid #e9ecf5;
+            box-shadow: 0 10px 28px rgba(24, 30, 56, 0.06);
+        }
+
+        .mandate-card,
+        .hack-card {
+            padding: 22px 24px;
+        }
+
+        .mandate-card h3,
+        .hack-card h3,
+        .intent-box h3,
+        .confirmation h2 {
+            color: #181e38;
+            letter-spacing: -0.01em;
+        }
+
+        .search-input,
+        .field-input,
+        .field-textarea {
+            background: #f5f6fb;
+            border: 1px solid #e1e5f2;
+            border-radius: 14px;
+            color: #181e38;
+            padding: 13px 16px;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .search-input:focus,
+        .field-input:focus,
+        .field-textarea:focus {
+            background: #ffffff;
+            border-color: #ff5a60;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(255, 90, 96, 0.14);
+        }
+
+        .search-button,
+        .confirm-button {
+            background: linear-gradient(135deg, #ff5a60 0%, #f24b5c 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 14px;
+            font-weight: 700;
+            box-shadow: 0 10px 22px rgba(255, 90, 96, 0.28);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .search-button:hover,
+        .confirm-button:hover {
+            background: linear-gradient(135deg, #f24b5c 0%, #e13d4f 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 12px 26px rgba(255, 90, 96, 0.36);
+        }
+
+        .approve-button {
+            background: #181e38;
+            color: #ffffff;
+            border-radius: 13px;
+            padding: 12px 18px;
+            box-shadow: 0 8px 18px rgba(24, 30, 56, 0.20);
+        }
+
+        .approve-button:hover {
+            background: #272f54;
+        }
+
+        .revoke-button,
+        .cancel-button {
+            background: #eef0f7;
+            color: #4b5272;
+            border-radius: 13px;
+            padding: 12px 16px;
+        }
+
+        .revoke-button:hover,
+        .cancel-button:hover {
+            background: #e1e5f2;
+        }
+
+        .select-button {
+            background: #181e38;
+            color: #ffffff;
+            border-radius: 13px;
+            padding: 12px;
+            box-shadow: 0 6px 14px rgba(24, 30, 56, 0.16);
+        }
+
+        .select-button:hover:not(:disabled) {
+            background: #ff5a60;
+            box-shadow: 0 8px 18px rgba(255, 90, 96, 0.28);
+        }
+
+        .select-button:disabled {
+            background: #cbd1e3;
+            color: #6b728e;
+            box-shadow: none;
+        }
+
+        .price {
+            color: #181e38;
+            font-weight: 800;
+        }
+
+        .platform {
+            color: #7b82a1;
+        }
+
+        .rating {
+            background: #fff4e5;
+            color: #b45309;
+            border-radius: 10px;
+            font-weight: 700;
+        }
+
+        .product-card {
+            border-radius: 22px;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 18px 34px rgba(24, 30, 56, 0.12);
+        }
+
+        .product-image-container {
+            background: #eef0f8;
+        }
+
+        .preset-button {
+            background: #f2f4fb;
+            color: #181e38;
+            border: 1px solid #dfe3f0;
+            border-radius: 10px;
+            padding: 8px 13px;
+            transition: all 0.15s ease;
+        }
+
+        .preset-button:hover {
+            background: #181e38;
+            color: #ffffff;
+            border-color: #181e38;
+        }
+
+        .mandate-status {
+            background: #fff7ed;
+            color: #9a3412;
+            border: 1px solid #fed7aa;
+            border-radius: 12px;
+        }
+
+        .mandate-status.active {
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .security-box {
+            border-radius: 18px;
+        }
+
+        .security-box.security-alert,
+        .hack-result.blocked {
+            background: #fff1f2;
+            border-color: #ff5a60;
+            color: #9f1239;
+        }
+
+        .selected-product {
+            background: #f5f6fb;
+            border-radius: 16px;
+            border: 1px solid #e6e9f2;
+        }
+
+        #status {
+            color: #181e38;
+            font-weight: 600;
+        }
+
+        .mode {
+            color: #7b82a1;
+            margin-top: 26px;
+        }
 
     </style>
 
@@ -1231,46 +1532,62 @@ HTML = """
 
 
     <!-- ====================================================
-         HEADER
+         MIDNIGHT NAVY CURVED HEADER & TABS
          ==================================================== -->
 
-    <div class="header">
+    <div class="hero-shell">
 
-        <h1>
-            🛍️ AI Buyer Agent
-        </h1>
+        <div class="header">
 
-        <p>
-            Secure autonomous shopping
-            with human-controlled payments
-        </p>
+            <h1>
+                🛍️ AI Buyer Agent
+            </h1>
+
+            <p>
+                Secure autonomous shopping
+                with human-controlled payments
+            </p>
+
+        </div>
+
+
+        <!-- ====================================================
+             NAVIGATION TABS
+             ==================================================== -->
+
+        <div class="nav-tabs-wrap">
+
+            <div class="nav-tabs">
+
+                <button
+                    id="tabBuyer"
+                    class="tab-button active"
+                    onclick="switchTab('buyer')"
+                >
+                    🛍️ Buyer Agent
+                </button>
+
+                <button
+                    id="tabHack"
+                    class="tab-button"
+                    onclick="switchTab('hack')"
+                >
+                    🛡️ Try to Hack Me
+                </button>
+
+            </div>
+
+        </div>
 
     </div>
 
+    <svg class="hero-curve" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,0 L1200,0 L1200,60 C1140,12 1020,0 840,0 L0,0 Z" fill="#181e38"></path>
+        <path d="M0,0 L120,0 C40,0 10,20 0,60 Z" fill="#181e38"></path>
+    </svg>
 
-    <!-- ====================================================
-         NAVIGATION TABS
-         ==================================================== -->
 
-    <div class="nav-tabs">
-
-        <button
-            id="tabBuyer"
-            class="tab-button active"
-            onclick="switchTab('buyer')"
-        >
-            🛍️ Buyer Agent
-        </button>
-
-        <button
-            id="tabHack"
-            class="tab-button"
-            onclick="switchTab('hack')"
-        >
-            🛡️ Try to Hack Me
-        </button>
-
-    </div>
+    <div class="app-body">
 
 
     <div id="buyerView">
@@ -1281,7 +1598,7 @@ HTML = """
 
     <div class="mandate-card" id="mandateCard">
 
-        <h3>📜 Spending Mandate (User Approval Required for Checkout)</h3>
+        <h3>📜 Spending Mandate (Single-Use — Approve a New Mandate for Each Purchase)</h3>
 
         <div class="mandate-grid">
 
@@ -1554,6 +1871,8 @@ HTML = """
             🌐 Live Marketplace Search
 
         {% endif %}
+
+    </div>
 
     </div>
 
@@ -2459,6 +2778,15 @@ function confirmPurchase() {
                 .innerText =
                     "💳 Opening Razorpay Test Checkout...";
 
+            // Each mandate is single-use: clear it after creating an order
+            activeMandate = null;
+            if (mandateTimerId) {
+                clearInterval(mandateTimerId);
+                mandateTimerId = null;
+            }
+            const mStatus = document.getElementById("mandateStatus");
+            mStatus.classList.remove("active");
+            mStatus.textContent = "ℹ️ Previous mandate used. Approve a new mandate for your next purchase.";
 
             openRazorpayCheckout(
                 data
@@ -2670,8 +2998,8 @@ def create_spending_mandate():
 
     try:
         max_amount = float(data.get("max_amount"))
-        if max_amount <= 0:
-            raise ValueError("Limit must be positive")
+        if not math.isfinite(max_amount) or max_amount <= 0:
+            raise ValueError("Limit must be a finite positive number")
     except (TypeError, ValueError):
         return jsonify({
             "success": False,
@@ -2687,7 +3015,7 @@ def create_spending_mandate():
 
     try:
         duration_minutes = float(data.get("duration_minutes", 15))
-        if duration_minutes <= 0 or duration_minutes > 1440:
+        if not math.isfinite(duration_minutes) or duration_minutes <= 0 or duration_minutes > 1440:
             raise ValueError("Duration out of range")
     except (TypeError, ValueError):
         return jsonify({
@@ -2975,7 +3303,7 @@ def search():
         if allowed_cat != "any":
             products = [
                 p for p in products
-                if str(p.get("category", "")).strip().lower() in ("", allowed_cat)
+                if str(p.get("category", "")).strip().lower() == allowed_cat
             ]
 
     if effective_max_price is not None:
@@ -3195,7 +3523,7 @@ def confirm_purchase():
 
     allowed_category = mandate["allowed_category"]
     product_category = str(product.get("category", "")).strip().lower()
-    if allowed_category != "any" and product_category and product_category != allowed_category:
+    if allowed_category != "any" and product_category != allowed_category:
 
         log_security(
             product,
@@ -3207,7 +3535,7 @@ def confirm_purchase():
             "success": False,
 
             "message":
-                f"🚨 Product category '{product_category}' violates your '{allowed_category}' spending mandate."
+                f"🚨 Product category '{product_category or 'unknown'}' violates your '{allowed_category}' spending mandate."
 
         }), 403
 
@@ -3217,7 +3545,7 @@ def confirm_purchase():
             product.get("offer_price")
         )
 
-        if amount is None or amount <= 0:
+        if amount is None or not math.isfinite(amount) or amount <= 0:
 
             return jsonify({
 
@@ -3295,6 +3623,15 @@ def confirm_purchase():
 
     }
 
+
+    # Consume the spending mandate atomically (single-use per purchase)
+    if not state_store.revoke_mandate(mandate_id):
+        return jsonify({
+            "success": False,
+            "message": "Mandate already used. Approve a new one."
+        }), 409
+
+    log_mandate(mandate_id, "consumed", {"amount": amount})
 
     try:
 
