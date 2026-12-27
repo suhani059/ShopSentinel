@@ -663,22 +663,6 @@ Potential extensions include:
 
 ---
 
-#  Built For
-
-### Razorpay AI Buildathon 2026
-
-**Track:** AI Growth & Agentic Commerce
-
-ShopSentinel explores how AI agents can participate in commerce while keeping financial actions:
-
-```text
-Explainable
-Bounded
-Gated
-Auditable
-```
-
----
 
 # Core Idea
 
