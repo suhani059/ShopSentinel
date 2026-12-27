@@ -24,6 +24,19 @@ if api_key:
     client = anthropic.Anthropic(api_key=api_key)
 
 
+_BUDGET_PATTERN = re.compile(
+    r"(?:under|below|within|less\s+than|up\s*to|upto|not\s+more\s+than|budget(?:\s+of)?|maximum|max|<=)"
+    r"\s*(?:₹|rs\.?|inr)?\s*"
+    r"(\d+(?:,\d+)?)"
+    r"(\s*k\b)?"
+)
+
+
+def _has_any_word(text, words):
+    """Match whole words/phrases so substrings like 'table' do not match 'tablet'."""
+    return any(re.search(rf"\b{re.escape(word)}\b", text) for word in words)
+
+
 # ============================================================
 # RULE-BASED FALLBACK
 # ============================================================
@@ -44,21 +57,7 @@ def fallback_parse_intent(user_text):
 
     max_price = None
 
-    # Examples:
-    # under 3000
-    # below ₹3000
-    # under Rs 3000
-    # budget 3000
-    # maximum 5000
-    # max 5000
-
-    price_match = re.search(
-        r"(?:under|below|within|budget(?:\s+of)?|maximum|max)"
-        r"\s*(?:₹|rs\.?|inr)?\s*"
-        r"(\d+(?:,\d+)?)"
-        r"\s*(?:k)?",
-        text
-    )
+    price_match = _BUDGET_PATTERN.search(text)
 
     if price_match:
 
@@ -67,7 +66,7 @@ def fallback_parse_intent(user_text):
         max_price = int(price_text)
 
         # Handle values such as "3k"
-        if "k" in price_match.group(0):
+        if price_match.group(2):
             max_price *= 1000
 
     # --------------------------------------------------------
@@ -81,7 +80,7 @@ def fallback_parse_intent(user_text):
     # SHOES
     # ========================================================
 
-    if any(word in text for word in [
+    if _has_any_word(text, [
         "shoe",
         "shoes",
         "sneaker",
@@ -91,52 +90,26 @@ def fallback_parse_intent(user_text):
 
         category = "shoes"
 
-        if "running" in text:
+        if _has_any_word(text, ["running"]):
             tags.append("running")
 
-        if "sneaker" in text:
+        if _has_any_word(text, ["sneaker", "sneakers"]):
             tags.append("sneakers")
 
-        if "casual" in text:
+        if _has_any_word(text, ["casual"]):
             tags.append("casual")
 
-        if "formal" in text:
+        if _has_any_word(text, ["formal"]):
             tags.append("formal")
 
-        if "sports" in text or "sport" in text:
+        if _has_any_word(text, ["sports", "sport"]):
             tags.append("sports")
-
-    # ========================================================
-    # FURNITURE
-    # ========================================================
-
-    elif any(word in text for word in [
-        "sofa",
-        "furniture",
-        "chair",
-        "table",
-        "bed"
-    ]):
-
-        category = "furniture"
-
-        if "sofa" in text:
-            tags.append("sofa")
-
-        if "chair" in text:
-            tags.append("chair")
-
-        if "table" in text:
-            tags.append("table")
-
-        if "bed" in text:
-            tags.append("bed")
 
     # ========================================================
     # ELECTRONICS
     # ========================================================
 
-    elif any(word in text for word in [
+    elif _has_any_word(text, [
         "headphone",
         "headphones",
         "earphone",
@@ -152,35 +125,61 @@ def fallback_parse_intent(user_text):
 
         category = "electronics"
 
-        if "headphone" in text:
+        if _has_any_word(text, ["headphone", "headphones"]):
             tags.append("headphones")
 
-        if "earphone" in text:
+        if _has_any_word(text, ["earphone", "earphones"]):
             tags.append("earphones")
 
-        if "earbud" in text:
+        if _has_any_word(text, ["earbud", "earbuds"]):
             tags.append("earbuds")
 
-        if "phone" in text or "smartphone" in text:
+        if _has_any_word(text, ["phone", "smartphone"]):
             tags.append("smartphone")
 
-        if "laptop" in text:
+        if _has_any_word(text, ["laptop"]):
             tags.append("laptop")
 
-        if "tablet" in text:
+        if _has_any_word(text, ["tablet"]):
             tags.append("tablet")
 
-        if "wireless" in text:
+        if _has_any_word(text, ["wireless"]):
             tags.append("wireless")
 
-        if "gaming" in text:
+        if _has_any_word(text, ["gaming"]):
             tags.append("gaming")
+
+    # ========================================================
+    # FURNITURE
+    # ========================================================
+
+    elif _has_any_word(text, [
+        "sofa",
+        "furniture",
+        "chair",
+        "table",
+        "bed"
+    ]):
+
+        category = "furniture"
+
+        if _has_any_word(text, ["sofa"]):
+            tags.append("sofa")
+
+        if _has_any_word(text, ["chair"]):
+            tags.append("chair")
+
+        if _has_any_word(text, ["table"]):
+            tags.append("table")
+
+        if _has_any_word(text, ["bed"]):
+            tags.append("bed")
 
     # ========================================================
     # CLOTHING
     # ========================================================
 
-    elif any(word in text for word in [
+    elif _has_any_word(text, [
         "shirt",
         "tshirt",
         "t-shirt",
@@ -194,29 +193,29 @@ def fallback_parse_intent(user_text):
 
         category = "clothing"
 
-        if "shirt" in text:
+        if _has_any_word(text, ["shirt"]):
             tags.append("shirt")
 
-        if "tshirt" in text or "t-shirt" in text:
+        if _has_any_word(text, ["tshirt", "t-shirt"]):
             tags.append("tshirt")
 
-        if "jeans" in text:
+        if _has_any_word(text, ["jeans"]):
             tags.append("jeans")
 
-        if "dress" in text:
+        if _has_any_word(text, ["dress"]):
             tags.append("dress")
 
-        if "jacket" in text:
+        if _has_any_word(text, ["jacket"]):
             tags.append("jacket")
 
-        if "hoodie" in text:
+        if _has_any_word(text, ["hoodie"]):
             tags.append("hoodie")
 
     # ========================================================
     # BEAUTY
     # ========================================================
 
-    elif any(word in text for word in [
+    elif _has_any_word(text, [
         "makeup",
         "lipstick",
         "foundation",
@@ -230,29 +229,29 @@ def fallback_parse_intent(user_text):
 
         category = "beauty"
 
-        if "lipstick" in text:
+        if _has_any_word(text, ["lipstick"]):
             tags.append("lipstick")
 
-        if "foundation" in text:
+        if _has_any_word(text, ["foundation"]):
             tags.append("foundation")
 
-        if "mascara" in text:
+        if _has_any_word(text, ["mascara"]):
             tags.append("mascara")
 
-        if "moisturizer" in text:
+        if _has_any_word(text, ["moisturizer"]):
             tags.append("moisturizer")
 
-        if "serum" in text:
+        if _has_any_word(text, ["serum"]):
             tags.append("serum")
 
-        if "sunscreen" in text:
+        if _has_any_word(text, ["sunscreen"]):
             tags.append("sunscreen")
 
     # ========================================================
     # BAGS
     # ========================================================
 
-    elif any(word in text for word in [
+    elif _has_any_word(text, [
         "bag",
         "handbag",
         "backpack",
@@ -261,13 +260,13 @@ def fallback_parse_intent(user_text):
 
         category = "bags"
 
-        if "handbag" in text:
+        if _has_any_word(text, ["handbag"]):
             tags.append("handbag")
 
-        if "backpack" in text:
+        if _has_any_word(text, ["backpack"]):
             tags.append("backpack")
 
-        if "purse" in text:
+        if _has_any_word(text, ["purse"]):
             tags.append("purse")
 
     # ========================================================
@@ -289,16 +288,7 @@ def fallback_parse_intent(user_text):
     # REMOVE SHOPPING WORDS FROM GENERIC QUERY
     # --------------------------------------------------------
 
-    search_text = text
-
-    # Remove budget phrase
-    search_text = re.sub(
-        r"(?:under|below|within|budget(?:\s+of)?|maximum|max)"
-        r"\s*(?:₹|rs\.?|inr)?\s*"
-        r"\d+(?:,\d+)?\s*k?",
-        "",
-        search_text
-    )
+    search_text = _BUDGET_PATTERN.sub("", text)
 
     # Remove common conversational phrases
     phrases_to_remove = [
@@ -320,34 +310,16 @@ def fallback_parse_intent(user_text):
     ]
 
     for phrase in phrases_to_remove:
-        search_text = search_text.replace(phrase, " ")
+        search_text = re.sub(rf"\b{re.escape(phrase)}\b", " ", search_text)
 
     # --------------------------------------------------------
     # BUILD SEARCH QUERY
     # --------------------------------------------------------
 
-    if category != "general":
+    search_query = " ".join(search_text.split())
 
-    # Keep the complete cleaned product description
-    # so brands and specific product terms are not lost.
-     search_query = search_text
-
-    # If nothing useful remains, use the category.
     if not search_query:
-        search_query = category
-
-    else:
-
-        # For unknown products, use cleaned user text
-        search_query = search_text
-
-    # Clean extra spaces
-    search_query = " ".join(search_query.split())
-
-    # If cleaning accidentally produced nothing,
-    # fall back to original text.
-    if not search_query:
-        search_query = text
+        search_query = category if category != "general" else text
 
     # --------------------------------------------------------
     # RETURN STRUCTURED INTENT
@@ -372,8 +344,10 @@ def parse_with_claude(user_text):
     Returns a structured intent.
     """
 
+    model_name = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5")
+
     response = client.messages.create(
-        model="claude-sonnet-5",
+        model=model_name,
         max_tokens=300,
         messages=[
             {
@@ -410,7 +384,9 @@ Rules:
         ]
     )
 
-    response_text = response.content[0].text
+    response_text = response.content[0].text.strip()
+    if response_text.startswith("```"):
+        response_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", response_text, flags=re.IGNORECASE).strip()
 
     # Convert Claude's JSON string into a Python dictionary
     return json.loads(response_text)

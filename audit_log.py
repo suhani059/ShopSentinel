@@ -76,3 +76,14 @@ def log_payment(order_id, amount, status):
             "status": status
         }
     )
+
+
+def log_mandate(mandate_id, action, details):
+    log_event(
+        "spending_mandate",
+        {
+            "mandate_id": mandate_id,
+            "action": action,
+            **details
+        }
+    )

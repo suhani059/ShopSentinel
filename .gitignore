@@ -1,3 +1,5 @@
 .env
 .venv/
 __pycache__/
+shop_sentinel_state.db*
+audit_log.jsonl

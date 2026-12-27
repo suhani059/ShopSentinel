@@ -469,11 +469,13 @@ The Flask application runs locally on:
 http://127.0.0.1:5000
 ```
 
-For production-style deployment:
+For production-style deployment (single host / demo):
 
 ```bash
-gunicorn app:app
+gunicorn --workers 1 app:app
 ```
+
+State for spending mandates, single-use search tokens (10-minute expiry), and pending Razorpay orders is persisted in SQLite (`shop_sentinel_state.db`, WAL mode with `BEGIN IMMEDIATE` atomic transactions) so state is shared safely across threads/workers on the same host. For containerized multi-host deployments, replace SQLite with a shared database (e.g., PostgreSQL) or keep `--workers 1` for single-instance demos.
 
 ---
 
@@ -615,12 +617,25 @@ The central security idea is:
 
 ---
 
+# Spending Mandate & "Try to Hack Me" Screen
+
+- **User-Approved Spending Mandate** (`POST /mandate`, `POST /mandate/revoke`): Before creating any Razorpay test order, the user approves a mandate specifying **maximum amount (`₹`)**, **allowed category** (`any`, `shoes`, `electronics`, `furniture`, `clothing`, `beauty`, `bags`), and **expiry window (minutes)**. `/confirm-purchase` enforces the mandate server-side (missing, revoked, expired, wrong-category, or over-limit requests return HTTP `403`).
+- **Interactive "Try to Hack Me" Tab** (`POST /try-hack`): Evaluators can submit custom or preset adversarial seller listings and inspect the prompt-injection verdict, sanitized text preview, and mandate gate outcome without consuming live API credits or creating orders.
+- **Automated Tests & Unseen-Attack Evaluation**:
+  ```powershell
+  python -m unittest -v test_shop_sentinel.py
+  python redteam_eval.py path/to/unseen_20_attacks.json
+  ```
+  All 17 automated unit/integration tests pass for known cases (Unicode/whitespace normalization, reworded, Hindi/Hinglish attacks, benign `"Great price"` control, `"tablet"` vs `"table"`, `"lace-up"` shoes, `"less than 3000"`, single-use `server_token` replay blocking, 10-minute expiry, single-use `/verify-payment`, multi-process SQLite token sharing, mandate enforcement, and safe DOM rendering). **Unseen-attack note:** An independent 20-attack blind test from an external tester has not yet been recorded; use `redteam_eval.py` or the **Try to Hack Me** tab to evaluate unseen payloads and log `blocked/20`.
+
+---
+
 # Limitations
 
 - QuickCommerce is a third-party product aggregation/search layer.
 - Live marketplace availability and pricing can change.
 - Razorpay integration is currently in Test Mode.
-- The security layer uses pattern-based prompt-injection detection and is not a complete solution against every possible attack.
+- **Pattern matching can still be bypassed:** The security layer uses Unicode/whitespace normalization plus phrase and regex patterns (`security.py`) and is **not** a complete defense against novel paraphrased, encoded, multi-turn, or unseen-language attacks. That is why ShopSentinel enforces defense-in-depth with server-side authoritative **Spending Mandates**, single-use expiring tokens, and mandatory **explicit human confirmation**.
 - The Demo Catalog is intentionally small and exists as a fallback/testing mechanism.
 - The project is a prototype demonstrating safer agentic commerce rather than a production payment system.
 

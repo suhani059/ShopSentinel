@@ -1,4 +1,5 @@
 import os
+import re
 import requests
 from dotenv import load_dotenv
 
@@ -150,88 +151,58 @@ def filter_by_relevance(products, intent):
     ):
 
         # Keywords that indicate actual footwear
-        valid_keywords = [
-            "shoe",
-            "shoes",
-            "sneaker",
-            "sneakers",
-            "footwear",
-            "trainer",
-            "trainers"
+        valid_patterns = [
+            re.compile(r"\bshoes?\b"),
+            re.compile(r"\bsneakers?\b"),
+            re.compile(r"\bfootwear\b"),
+            re.compile(r"\btrainers?\b"),
         ]
 
-        # Obvious irrelevant shoe accessories
-        blocked_keywords = [
-            "sock",
-            "socks",
-            "shoelace",
-            "shoelaces",
-            "shoe lace",
-            "shoe laces",
-            "lace",
-            "laces",
-            "insole",
-            "insoles",
-            "sole protector",
-            "shoe polish",
-            "polish",
-            "shoe cleaner",
-            "cleaner",
-            "shoe brush",
-            "brush",
-            "shoe bag",
-            "shoe cover",
-            "shoe covers",
-            "socks for",
-            "foot cream"
+        # Obvious irrelevant shoe accessories (matched on whole words, preserving "lace-up")
+        blocked_patterns = [
+            re.compile(r"\bsocks?\b"),
+            re.compile(r"\bshoe\s*laces?\b"),
+            re.compile(r"\bshoelaces?\b"),
+            re.compile(r"\blaces?\b"),
+            re.compile(r"\binsoles?\b"),
+            re.compile(r"\bsole\s*protectors?\b"),
+            re.compile(r"\bshoe\s*polish\b"),
+            re.compile(r"\bpolish\b"),
+            re.compile(r"\bshoe\s*cleaners?\b"),
+            re.compile(r"\bcleaners?\b"),
+            re.compile(r"\bshoe\s*brush(?:es)?\b"),
+            re.compile(r"\bbrush(?:es)?\b"),
+            re.compile(r"\bshoe\s*bags?\b"),
+            re.compile(r"\bshoe\s*covers?\b"),
+            re.compile(r"\bsocks\s+for\b"),
+            re.compile(r"\bfoot\s*cream\b"),
         ]
 
         relevant_products = []
 
         for product in products:
 
-            # Product name
-            name = str(
-                product.get("name", "")
-            ).lower()
+            name = str(product.get("name", "")).lower()
+            description = str(product.get("description", "")).lower()
+            brand = str(product.get("brand", "")).lower()
 
-            # Product description
-            description = str(
-                product.get("description", "")
-            ).lower()
+            text = f"{name} {description} {brand}"
 
-            # Product brand
-            brand = str(
-                product.get("brand", "")
-            ).lower()
-
-            # Combine searchable product information
-            text = (
-                name
-                + " "
-                + description
-                + " "
-                + brand
-            )
+            # Preserve footwear styles like "lace-up" or "lace up" before checking accessory "laces"
+            text_for_blocked = re.sub(r"\blace[-\s]+up\b", " ", text)
 
             # -------------------------------------------------
             # STEP 1: Remove obvious irrelevant products
             # -------------------------------------------------
 
-            if any(
-                word in text
-                for word in blocked_keywords
-            ):
+            if any(pattern.search(text_for_blocked) for pattern in blocked_patterns):
                 continue
 
             # -------------------------------------------------
             # STEP 2: Keep actual footwear
             # -------------------------------------------------
 
-            if any(
-                word in text
-                for word in valid_keywords
-            ):
+            if any(pattern.search(text) for pattern in valid_patterns):
                 relevant_products.append(product)
 
         return relevant_products

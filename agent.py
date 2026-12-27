@@ -9,7 +9,7 @@ from audit_log import (
     log_security
 )
 
-from security import detect_prompt_injection
+from security import validate_product
 from razorpay_payment import create_test_order
 
 
@@ -69,34 +69,20 @@ def payment_gate(product):
     # 1. PROMPT INJECTION SECURITY CHECK
     # --------------------------------------------------------
 
-    fields_to_check = [
-        "name",
-        "brand",
-        "description"
-    ]
+    if not validate_product(product):
 
-    for field in fields_to_check:
+        print("\n🚨 SECURITY THREAT DETECTED!")
 
-        value = product.get(field)
+        log_security(
+            product,
+            "BLOCKED"
+        )
 
-        if value and detect_prompt_injection(value):
+        print(
+            "❌ Purchase blocked for security reasons."
+        )
 
-            print("\n🚨 SECURITY THREAT DETECTED!")
-
-            print(
-                f"Suspicious content found in: {field}"
-            )
-
-            log_security(
-                product,
-                "BLOCKED"
-            )
-
-            print(
-                "❌ Purchase blocked for security reasons."
-            )
-
-            return False
+        return False
 
     log_security(
         product,
